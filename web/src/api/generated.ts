@@ -27,11 +27,27 @@ type UnionToIntersection<U> =
 type DistributeReadOnlyOverUnions<T> = T extends any ? NonReadonly<T> : never;
 
 type Writable<T> = Pick<T, WritableKeys<T>>;
-type NonReadonly<T> = [T] extends [UnionToIntersection<T>] ? {
-  [P in keyof Writable<T>]: T[P] extends object
+type NonReadonly<T> = T extends string | number | boolean | bigint | symbol | null | undefined ? T
+: T extends (...args: never[]) => unknown ? T
+: T extends Blob ? T
+: T extends readonly unknown[] ? (
+  number extends T['length']
+    ? '0' extends keyof T
+      ? { [P in keyof T]: NonReadonly<T[P]> }
+      : T extends readonly [...unknown[], unknown]
+        ? { [P in keyof T]: NonReadonly<T[P]> }
+        : T extends unknown[]
+          ? Array<NonReadonly<T[number]>>
+          : ReadonlyArray<NonReadonly<T[number]>>
+    : { [P in keyof T]: NonReadonly<T[P]> }
+)
+: T extends object ? [T] extends [UnionToIntersection<T>] ? {
+  [P in keyof Writable<T>]: T[P] extends Blob
+    ? T[P]
+    : T[P] extends object
     ? NonReadonly<NonNullable<T[P]>>
     : T[P];
-} : DistributeReadOnlyOverUnions<T>;
+} : DistributeReadOnlyOverUnions<T> : T;
 
 export interface AccountInput {
   /** A URL to the JSON Schema for this object. */
@@ -893,7 +909,7 @@ export type HTTPStatusCode4xx = 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 
 export type HTTPStatusCode5xx = 500 | 501 | 502 | 503 | 504 | 505 | 507 | 511;
 export type HTTPStatusCodes = HTTPStatusCode1xx | HTTPStatusCode2xx | HTTPStatusCode3xx | HTTPStatusCode4xx | HTTPStatusCode5xx;
 
-const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
@@ -902,16 +918,22 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
       ? source.entries()
       : Symbol.iterator in source
         ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
-        : Object.entries<string | readonly string[] | undefined>(source);
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
   }
   return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
+
+const jsonRequestOptions = <Method extends string>(method: Method, body: unknown, headers: globalThis.Parameters<typeof getHeaders>[number]) => ({
+  method,
+  headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
+  body: JSON.stringify(body),
+});
 
 export type listAccountsResponse200 = {
   data: AccountsOutputBody
@@ -991,9 +1013,7 @@ export const createAccount = async (accountInput: NonReadonly<AccountInput>, opt
   return http<createAccountResponse>(getCreateAccountUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(accountInput)
+    ...jsonRequestOptions('POST', accountInput, options?.headers)
   }
 );}
 
@@ -1122,9 +1142,7 @@ export const updateAccount = async (id: string,
   return http<updateAccountResponse>(getUpdateAccountUrl(id),
   {
     ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(accountInput)
+    ...jsonRequestOptions('PUT', accountInput, options?.headers)
   }
 );}
 
@@ -1167,9 +1185,7 @@ export const previewFolders = async (id: string,
   return http<previewFoldersResponse>(getPreviewFoldersUrl(id),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(syncSettings)
+    ...jsonRequestOptions('POST', syncSettings, options?.headers)
   }
 );}
 
@@ -1342,9 +1358,7 @@ export const startSync = async (id: string,
   return http<startSyncResponse>(getStartSyncUrl(id),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(syncRequest)
+    ...jsonRequestOptions('POST', syncRequest, options?.headers)
   }
 );}
 
@@ -1429,9 +1443,7 @@ export const updateSyncSettings = async (id: string,
   return http<updateSyncSettingsResponse>(getUpdateSyncSettingsUrl(id),
   {
     ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(syncSettings)
+    ...jsonRequestOptions('PUT', syncSettings, options?.headers)
   }
 );}
 
@@ -1645,9 +1657,7 @@ export const createDestination = async (destinationConfig: NonReadonly<Destinati
   return http<createDestinationResponse>(getCreateDestinationUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(destinationConfig)
+    ...jsonRequestOptions('POST', destinationConfig, options?.headers)
   }
 );}
 
@@ -1688,9 +1698,7 @@ export const testDestinationConfig = async (destinationTestInputBody: NonReadonl
   return http<testDestinationConfigResponse>(getTestDestinationConfigUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(destinationTestInputBody)
+    ...jsonRequestOptions('POST', destinationTestInputBody, options?.headers)
   }
 );}
 
@@ -1818,9 +1826,7 @@ export const updateDestination = async (id: string,
   return http<updateDestinationResponse>(getUpdateDestinationUrl(id),
   {
     ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(destinationConfig)
+    ...jsonRequestOptions('PUT', destinationConfig, options?.headers)
   }
 );}
 
@@ -1954,9 +1960,7 @@ export const clearIgnoredFailures = async (clearIgnoredInputBody: NonReadonly<Cl
   return http<clearIgnoredFailuresResponse>(getClearIgnoredFailuresUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(clearIgnoredInputBody)
+    ...jsonRequestOptions('POST', clearIgnoredInputBody, options?.headers)
   }
 );}
 
@@ -1997,9 +2001,7 @@ export const retryFailures = async (retryManyInputBody: NonReadonly<RetryManyInp
   return http<retryFailuresResponse>(getRetryFailuresUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(retryManyInputBody)
+    ...jsonRequestOptions('POST', retryManyInputBody, options?.headers)
   }
 );}
 
@@ -2486,9 +2488,7 @@ export const updateSettings = async (settingsUpdate: NonReadonly<SettingsUpdate>
   return http<updateSettingsResponse>(getUpdateSettingsUrl(),
   {
     ...options,
-    method: 'PUT',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(settingsUpdate)
+    ...jsonRequestOptions('PUT', settingsUpdate, options?.headers)
   }
 );}
 
