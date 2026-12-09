@@ -18,7 +18,7 @@ Design and decisions: [FULL_SPECS.md](FULL_SPECS.md). Open questions and impleme
 ## Run locally
 
 ```bash
-docker run -d --name gas-pg -e POSTGRES_PASSWORD=gas -e POSTGRES_USER=gas -e POSTGRES_DB=gas -p 5432:5432 postgres:17-alpine
+docker run -d --name gas-pg -e POSTGRES_PASSWORD=gas -e POSTGRES_USER=gas -e POSTGRES_DB=gas -p 5432:5432 postgres:19-alpine
 export DATABASE_URL='postgres://gas:gas@localhost:5432/gas?sslmode=disable' AUTH_DISABLED=true LOG_FORMAT=plain
 go run ./cmd/gmail-archive-sync            # --mode all|web|worker, default all
 cd web && npm ci && npm run dev            # UI on :3000, proxies /api to :1080

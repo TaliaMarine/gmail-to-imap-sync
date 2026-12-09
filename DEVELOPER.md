@@ -7,7 +7,7 @@ Go 1.27+, Node.js 26+, Docker (integration tests and a local PostgreSQL), [just]
 ## Run it
 
 ```bash
-docker run -d --name gas-pg -e POSTGRES_PASSWORD=gas -e POSTGRES_USER=gas -e POSTGRES_DB=gas -p 5432:5432 postgres:17-alpine
+docker run -d --name gas-pg -e POSTGRES_PASSWORD=gas -e POSTGRES_USER=gas -e POSTGRES_DB=gas -p 5432:5432 postgres:19-alpine
 export DATABASE_URL='postgres://gas:gas@localhost:5432/gas?sslmode=disable' AUTH_DISABLED=true LOG_FORMAT=plain
 go run ./cmd/gmail-archive-sync
 cd web && npm ci && npm run dev     # UI on :3000, proxies /api to :1080

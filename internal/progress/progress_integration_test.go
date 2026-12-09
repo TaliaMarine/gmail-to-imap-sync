@@ -18,7 +18,7 @@ import (
 func TestNotifyReachesSubscribersAcrossHubs(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	pg, err := postgres.Run(ctx, "postgres:17-alpine", postgres.WithDatabase("p"), postgres.WithUsername("p"),
+	pg, err := postgres.Run(ctx, "postgres:19-alpine", postgres.WithDatabase("p"), postgres.WithUsername("p"),
 		postgres.WithPassword("p"), postgres.BasicWaitStrategies())
 	if err != nil {
 		t.Skipf("postgres unavailable: %v", err)
