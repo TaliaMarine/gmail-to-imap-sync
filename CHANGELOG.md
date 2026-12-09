@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/TaliaMarine/gmail-to-imap-sync/compare/v0.1.2...v0.1.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deps:** update GitHub Actions, Postgres test image and Go patch version ([36360d7](https://github.com/TaliaMarine/gmail-to-imap-sync/commit/36360d7d2cf9f6c894939b236884849195888bbe))
+
 ## [0.1.2](https://github.com/TaliaMarine/gmail-to-imap-sync/compare/v0.1.1...v0.1.2) (2026-12-09)
 
 
