@@ -167,7 +167,7 @@ func (b *Budget) refill() {
 		b.lastEvent = now
 	}
 	if b.rate < b.ceiling {
-		b.rate = minFloat(b.ceiling, b.rate+b.max*0.01*dt)
+		b.rate = minFloat(b.ceiling, b.rate+b.ceiling*0.01*dt)
 	}
 	b.tokens = minFloat(b.burst, b.tokens+b.rate*dt)
 }
