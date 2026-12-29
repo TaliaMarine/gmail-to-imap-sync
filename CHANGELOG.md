@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/TaliaMarine/gmail-to-imap-sync/compare/v0.1.3...v0.1.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **gmail:** recover the quota budget relative to the learned ceiling, not the configured max ([#20](https://github.com/TaliaMarine/gmail-to-imap-sync/issues/20)) ([ca33069](https://github.com/TaliaMarine/gmail-to-imap-sync/commit/ca330698ce303486484adb92510c9c68ae92001a))
+
 ## [0.1.3](https://github.com/TaliaMarine/gmail-to-imap-sync/compare/v0.1.2...v0.1.3) (2026-12-09)
 
 
