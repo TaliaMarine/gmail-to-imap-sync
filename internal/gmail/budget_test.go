@@ -103,6 +103,29 @@ func TestBudgetLearnsACeilingBelowTheRateThatFailed(t *testing.T) {
 	}
 }
 
+func TestBudgetRecoversRelativeToTheLearnedCeilingNotTheConfiguredMax(t *testing.T) {
+	b, fc := testBudget(1.0) // max 250
+	for i := 0; i < 4; i++ {
+		b.Slow()
+	}
+	_, _, rate, ceiling := b.Stats()
+	if math.Abs(ceiling-43.2) > 1e-9 || math.Abs(rate-32.4) > 1e-9 {
+		t.Fatalf("after four hits: ceiling %v rate %v, want 43.2 and 32.4", ceiling, rate)
+	}
+	// One second of quiet, well under the five-minute probe window, so the
+	// ceiling itself doesn't move: only the recovery term in refill is in
+	// play here, and it must be 1% of the learned ceiling (43.2), not 1% of
+	// the configured max (250) — otherwise a account that got throttled down
+	// to a small fraction of its configured budget would recover far faster
+	// than the documented AIMD creep-up.
+	fc.advance(1 * time.Second)
+	_, _, rate, _ = b.Stats()
+	want := 32.4 + ceiling*0.01
+	if math.Abs(rate-want) > 1e-9 {
+		t.Errorf("rate after 1s of quiet = %v, want %v (1%% of the ceiling)", rate, want)
+	}
+}
+
 func TestBudgetProbesUpwardsDuringALongQuietRun(t *testing.T) {
 	b, fc := testBudget(0.4)
 	b.Slow() // ceiling 80
